@@ -49,20 +49,11 @@ export const metadata: Metadata = {
     title: "Wellfind Academic Student Login — Student Learning Portal",
     description: siteConfig.description,
     siteName: siteConfig.name,
-    images: [
-      {
-        url: siteConfig.ogImage,
-        width: 1741,
-        height: 908,
-        alt: "Wellfind Academic Student Login — Student Learning Portal",
-      },
-    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Wellfind Academic Student Login — Student Learning Portal",
     description: siteConfig.description,
-    images: [siteConfig.ogImage],
   },
   icons: {
     icon: "/icon-logo-wellfind.png?v=2",

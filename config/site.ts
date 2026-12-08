@@ -31,7 +31,7 @@ export const siteConfig = {
     "Wellfind Student Login",
     "Login Portal for Wellfind",
   ],
-  ogImage: "https://students.wellfindacademic.com/OG-Image-v2.png",
+  ogImage: `${process.env.NEXT_PUBLIC_SITE_URL || "https://students.wellfindacademic.com"}/opengraph-image`,
   socialLinks: [
     { label: "Instagram", url: "https://www.instagram.com/wellfindacademic" },
     { label: "Facebook", url: "https://www.facebook.com/wellfindacademic" },
