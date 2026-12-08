@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import hljs from "highlight.js/lib/common";
 import { withApiImages } from "@/lib/lessonUtils";
 
@@ -145,6 +145,8 @@ export function LessonHtmlBody({
   activeCueText,
 }: LessonHtmlBodyProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [frameHeight, setFrameHeight] = useState(420);
+  const isRichDoc = /<style[\s>]|<script[\s>]|<!doctype\b|<html\b/i.test(html || "");
 
   useEffect(() => {
     const root = containerRef.current;
@@ -179,6 +181,32 @@ export function LessonHtmlBody({
   }, [html, activeCueText]);
 
   if (!html) return null;
+
+  if (isRichDoc) {
+    const measure = (el: HTMLIFrameElement | null) => {
+      try {
+        const d = el?.contentDocument;
+        if (!d) return;
+        const h = Math.max(d.documentElement?.scrollHeight || 0, d.body?.scrollHeight || 0, 260);
+        setFrameHeight(h + 16);
+      } catch {
+        /* ignore */
+      }
+    };
+    return (
+      <iframe
+        title="Lesson interactive HTML content"
+        sandbox="allow-scripts allow-same-origin"
+        srcDoc={withApiImages(html)}
+        onLoad={(e) => {
+          const el = e.currentTarget;
+          measure(el);
+          setTimeout(() => measure(el), 150);
+        }}
+        style={{ width: "100%", height: frameHeight, border: 0, display: "block", background: "#fff", borderRadius: 12 }}
+      />
+    );
+  }
 
   return (
     <div
