@@ -1,0 +1,190 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import hljs from "highlight.js/lib/common";
+import { withApiImages } from "@/lib/lessonUtils";
+
+interface LessonHtmlBodyProps {
+  html?: string | null;
+  className?: string;
+  activeCueText?: string | null;
+}
+
+interface CharPtr {
+  node: Text;
+  offset: number;
+}
+
+function clearAudioHighlights(root: HTMLElement) {
+  const marks = root.querySelectorAll<HTMLElement>('mark[data-wf-audio-highlight="1"]');
+  if (marks.length === 0) return;
+  marks.forEach((mark) => {
+    const parent = mark.parentNode;
+    if (!parent) return;
+    while (mark.firstChild) {
+      parent.insertBefore(mark.firstChild, mark);
+    }
+    parent.removeChild(mark);
+    parent.normalize();
+  });
+}
+
+function buildNormalizedTextIndex(root: HTMLElement) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      const parent = node.parentElement;
+      if (!parent || parent.closest("pre")) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    },
+  });
+
+  let flat = "";
+  const ptrs: CharPtr[] = [];
+  let prevSpace = true;
+
+  let cur: Node | null;
+  while ((cur = walker.nextNode()) !== null) {
+    const textNode = cur as Text;
+    const raw = textNode.nodeValue || "";
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw[i];
+      if (/\s/.test(ch)) {
+        if (!prevSpace && flat.length > 0) {
+          flat += " ";
+          ptrs.push({ node: textNode, offset: i });
+          prevSpace = true;
+        }
+      } else {
+        flat += ch.toLowerCase();
+        ptrs.push({ node: textNode, offset: i });
+        prevSpace = false;
+      }
+    }
+  }
+  return { flat, ptrs };
+}
+
+function findCueRange(flat: string, cueText: string): { start: number; end: number } | null {
+  const normCue = cueText.toLowerCase().replace(/\s+/g, " ").trim();
+  if (!normCue) return null;
+
+  const exactIdx = flat.indexOf(normCue);
+  if (exactIdx !== -1) {
+    return { start: exactIdx, end: exactIdx + normCue.length - 1 };
+  }
+
+  // Fallback: treat all non-alphanumeric chars (spaces, &, ', ’, —, etc.) uniformly as word separators
+  const stripMap: number[] = [];
+  let strippedFlat = "";
+  let prevSp = true;
+  for (let i = 0; i < flat.length; i++) {
+    const c = flat[i];
+    if (/[a-z0-9]/.test(c)) {
+      strippedFlat += c;
+      stripMap.push(i);
+      prevSp = false;
+    } else if (!prevSp && strippedFlat.length > 0) {
+      strippedFlat += " ";
+      stripMap.push(i);
+      prevSp = true;
+    }
+  }
+  const strippedCue = normCue
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  if (!strippedCue) return null;
+
+  const fuzzyIdx = strippedFlat.indexOf(strippedCue);
+  if (fuzzyIdx !== -1) {
+    const start = stripMap[fuzzyIdx];
+    const end = stripMap[Math.min(stripMap.length - 1, fuzzyIdx + strippedCue.length - 1)];
+    return { start, end };
+  }
+  return null;
+}
+
+function wrapRangeInMarks(ptrs: CharPtr[], start: number, end: number): HTMLElement | null {
+  const segments = new Map<Text, { min: number; max: number }>();
+  for (let i = start; i <= end; i++) {
+    const p = ptrs[i];
+    if (!p) continue;
+    const existing = segments.get(p.node);
+    if (existing) {
+      existing.min = Math.min(existing.min, p.offset);
+      existing.max = Math.max(existing.max, p.offset);
+    } else {
+      segments.set(p.node, { min: p.offset, max: p.offset });
+    }
+  }
+
+  let firstMark: HTMLElement | null = null;
+  for (const [textNode, { min, max }] of segments.entries()) {
+    const len = textNode.nodeValue?.length || 0;
+    if (min >= len) continue;
+    const safeEnd = Math.min(len, max + 1);
+    const range = document.createRange();
+    range.setStart(textNode, min);
+    range.setEnd(textNode, safeEnd);
+
+    const mark = document.createElement("mark");
+    mark.setAttribute("data-wf-audio-highlight", "1");
+    mark.style.backgroundColor = "#CCFBF1";
+    mark.style.color = "#101D36";
+    mark.style.borderRadius = "4px";
+    mark.style.padding = "1px 2px";
+    mark.style.boxShadow = "0 0 0 2px #CCFBF1";
+    range.surroundContents(mark);
+    if (!firstMark) firstMark = mark;
+  }
+  return firstMark;
+}
+
+export function LessonHtmlBody({
+  html,
+  className = "wf-lesson-prose mt-7",
+  activeCueText,
+}: LessonHtmlBodyProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+
+    const codeBlocks = root.querySelectorAll<HTMLElement>("pre code, pre:not(:has(code))");
+    codeBlocks.forEach((block) => {
+      block.removeAttribute("data-highlighted");
+      hljs.highlightElement(block);
+    });
+  }, [html]);
+
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+
+    clearAudioHighlights(root);
+    if (!activeCueText) return;
+
+    const { flat, ptrs } = buildNormalizedTextIndex(root);
+    const match = findCueRange(flat, activeCueText);
+    if (!match) return;
+
+    const firstMark = wrapRangeInMarks(ptrs, match.start, match.end);
+    if (firstMark) {
+      const rect = firstMark.getBoundingClientRect();
+      const outOfView = rect.top < 110 || rect.bottom > window.innerHeight - 90;
+      if (outOfView) {
+        firstMark.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+  }, [html, activeCueText]);
+
+  if (!html) return null;
+
+  return (
+    <div
+      ref={containerRef}
+      className={className}
+      dangerouslySetInnerHTML={{ __html: withApiImages(html) }}
+    />
+  );
+}

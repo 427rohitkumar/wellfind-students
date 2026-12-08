@@ -1,26 +1,461 @@
 @import "tailwindcss";
 
+@theme {
+  --color-primary: #101D36;
+  --color-primary-dark: #0A1324;
+  --color-primary-light: #1E3154;
+  --color-accent: #35D0BA;
+  --color-accent-hover: #2BBFA9;
+  --color-accent-soft: #D7F6F1;
+  --color-background-page: #EAF0F8;
+  --color-body-text: #344054;
+  --color-secondary-text: #53647D;
+  --color-card-bg: #FFFFFF;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #EAF0F8;
+  --foreground: #344054;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*:focus-visible {
+  outline: 2px solid #35D0BA;
+  outline-offset: 2px;
+}
+
+::selection {
+  background-color: #35D0BA;
+  color: #101D36;
+}
+
+/* Lesson HTML prose styling for editorial article reading experience */
+.wf-lesson-prose {
+  color: #1E293B;
+  font-size: 1.03rem;
+  line-height: 1.82;
+  letter-spacing: -0.005em;
+}
+
+.wf-lesson-prose > *:first-child {
+  margin-top: 0;
+}
+
+.wf-lesson-prose h1,
+.wf-lesson-prose h2,
+.wf-lesson-prose h3,
+.wf-lesson-prose h4 {
+  color: #101D36;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.wf-lesson-prose h2 {
+  font-size: 1.4rem;
+  margin-top: 2.25rem;
+  margin-bottom: 0.85rem;
+  border-bottom: 1px solid #E2E8F0;
+  padding-bottom: 0.45rem;
+}
+
+.wf-lesson-prose h3 {
+  font-size: 1.15rem;
+  margin-top: 1.65rem;
+  margin-bottom: 0.6rem;
+}
+
+.wf-lesson-prose h4 {
+  font-size: 1.02rem;
+  margin-top: 1.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.wf-lesson-prose p {
+  margin-bottom: 1.15rem;
+}
+
+.wf-lesson-prose strong {
+  color: #0F172A;
+  font-weight: 700;
+}
+
+.wf-lesson-prose ul,
+.wf-lesson-prose ol {
+  margin-top: 0.5rem;
+  margin-bottom: 1.25rem;
+  padding-left: 1.5rem;
+}
+
+.wf-lesson-prose ul {
+  list-style-type: disc;
+}
+
+.wf-lesson-prose ol {
+  list-style-type: decimal;
+}
+
+.wf-lesson-prose li {
+  margin-bottom: 0.45rem;
+  padding-left: 0.25rem;
+}
+
+.wf-lesson-prose li::marker {
+  color: #0F6F63;
+  font-weight: 700;
+}
+
+.wf-lesson-prose pre {
+  background: #0F172A;
+  color: #D4D4D4;
+  padding: 1.15rem 1.3rem;
+  border-radius: 0.875rem;
+  overflow-x: auto;
+  margin: 1.35rem 0;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  border: 1px solid #1E293B;
+  box-shadow: 0 4px 12px -2px rgb(15 23 42 / 0.12);
+}
+
+/* VS Code Dark+ syntax highlighting inside lesson code blocks */
+.wf-lesson-prose pre .hljs {
+  background: transparent;
+  color: #D4D4D4;
+  padding: 0;
+}
+
+.wf-lesson-prose pre .hljs-comment,
+.wf-lesson-prose pre .hljs-quote {
+  color: #6A9955;
+  font-style: italic;
+}
+
+.wf-lesson-prose pre .hljs-keyword,
+.wf-lesson-prose pre .hljs-selector-tag,
+.wf-lesson-prose pre .hljs-subst {
+  color: #C586C0;
+}
+
+.wf-lesson-prose pre .hljs-type,
+.wf-lesson-prose pre .hljs-built_in,
+.wf-lesson-prose pre .hljs-literal,
+.wf-lesson-prose pre .hljs-symbol {
+  color: #569CD6;
+}
+
+.wf-lesson-prose pre .hljs-title,
+.wf-lesson-prose pre .hljs-title\.function_,
+.wf-lesson-prose pre .hljs-section {
+  color: #DCDCAA;
+}
+
+.wf-lesson-prose pre .hljs-title\.class_,
+.wf-lesson-prose pre .hljs-class .hljs-title {
+  color: #4EC9B0;
+}
+
+.wf-lesson-prose pre .hljs-string,
+.wf-lesson-prose pre .hljs-doctag,
+.wf-lesson-prose pre .hljs-regexp {
+  color: #CE9178;
+}
+
+.wf-lesson-prose pre .hljs-number {
+  color: #B5CEA8;
+}
+
+.wf-lesson-prose pre .hljs-meta,
+.wf-lesson-prose pre .hljs-meta .hljs-keyword {
+  color: #C586C0;
+}
+
+.wf-lesson-prose pre .hljs-meta .hljs-string {
+  color: #CE9178;
+}
+
+.wf-lesson-prose pre .hljs-variable,
+.wf-lesson-prose pre .hljs-template-variable,
+.wf-lesson-prose pre .hljs-attr,
+.wf-lesson-prose pre .hljs-attribute,
+.wf-lesson-prose pre .hljs-params {
+  color: #9CDCFE;
+}
+
+.wf-lesson-prose pre .hljs-operator,
+.wf-lesson-prose pre .hljs-punctuation {
+  color: #D4D4D4;
+}
+
+.wf-lesson-prose pre .hljs-tag,
+.wf-lesson-prose pre .hljs-name {
+  color: #569CD6;
+}
+
+.wf-lesson-prose pre .hljs-addition {
+  color: #B5CEA8;
+  background-color: rgba(181, 206, 168, 0.12);
+}
+
+.wf-lesson-prose pre .hljs-deletion {
+  color: #F44747;
+  background-color: rgba(244, 71, 71, 0.12);
+}
+
+.wf-lesson-prose code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.88em;
+}
+
+.wf-lesson-prose :not(pre) > code {
+  background: #F1F5F9;
+  color: #0F172A;
+  border: 1px solid #E2E8F0;
+  padding: 0.12rem 0.4rem;
+  border-radius: 0.375rem;
+  font-weight: 600;
+}
+
+.wf-lesson-prose blockquote {
+  border-left: 3px solid #35D0BA;
+  background: #F8FAFC;
+  padding: 0.9rem 1.15rem;
+  border-radius: 0 0.75rem 0.75rem 0;
+  margin: 1.35rem 0;
+  color: #334155;
+}
+
+.wf-lesson-prose blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.wf-lesson-prose hr {
+  border: 0;
+  border-top: 1px solid #E2E8F0;
+  margin: 2rem 0;
+}
+
+.wf-lesson-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.35rem 0;
+  font-size: 0.92rem;
+}
+
+.wf-lesson-prose th,
+.wf-lesson-prose td {
+  border: 1px solid #E2E8F0;
+  padding: 0.6rem 0.85rem;
+  text-align: left;
+}
+
+.wf-lesson-prose th {
+  background: #F1F5F9;
+  color: #101D36;
+  font-weight: 700;
+}
+
+.wf-lesson-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+  margin: 1.35rem auto;
+  border: 1px solid #E2E8F0;
+}
+
+/* Sleek thin scrollbar for course playlist & panels */
+.wf-thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #CBD5E1 transparent;
+}
+
+.wf-thin-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.wf-thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.wf-thin-scroll::-webkit-scrollbar-thumb {
+  background-color: #CBD5E1;
+  border-radius: 9999px;
+}
+
+.wf-thin-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #94A3B8;
+}
+
+/* Clean module print / Save as PDF rules */
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    height: auto !important;
+    overflow: visible !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .wf-no-print {
+    display: none !important;
+  }
+
+  .wf-print-only {
+    display: flex !important;
+  }
+
+  .wf-print-block {
+    display: block !important;
+  }
+
+  .wf-print-shell,
+  .wf-print-scroll {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #FFFFFF !important;
+  }
+
+  .wf-print-grid {
+    display: block !important;
+  }
+
+  .wf-print-article {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    background: #FFFFFF !important;
+  }
+
+  .wf-lesson-prose {
+    color: #0F172A !important;
+    font-size: 10.5pt !important;
+    line-height: 1.65 !important;
+  }
+
+  .wf-lesson-prose pre,
+  .wf-lesson-prose blockquote,
+  .wf-lesson-prose tr,
+  .wf-practice-item {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* White-background colorful VS Code Light+ code blocks for print */
+  .wf-lesson-prose pre {
+    background: #FFFFFF !important;
+    color: #1E293B !important;
+    border: 1.5px solid #CBD5E1 !important;
+    box-shadow: none !important;
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .wf-lesson-prose pre .hljs {
+    background: transparent !important;
+    color: #1E293B !important;
+  }
+
+  .wf-lesson-prose pre .hljs-comment,
+  .wf-lesson-prose pre .hljs-quote {
+    color: #008000 !important;
+    font-style: italic;
+  }
+
+  .wf-lesson-prose pre .hljs-keyword,
+  .wf-lesson-prose pre .hljs-selector-tag,
+  .wf-lesson-prose pre .hljs-subst,
+  .wf-lesson-prose pre .hljs-meta,
+  .wf-lesson-prose pre .hljs-meta .hljs-keyword {
+    color: #AF00DB !important;
+  }
+
+  .wf-lesson-prose pre .hljs-type,
+  .wf-lesson-prose pre .hljs-built_in,
+  .wf-lesson-prose pre .hljs-literal,
+  .wf-lesson-prose pre .hljs-symbol,
+  .wf-lesson-prose pre .hljs-tag,
+  .wf-lesson-prose pre .hljs-name {
+    color: #0000FF !important;
+  }
+
+  .wf-lesson-prose pre .hljs-title,
+  .wf-lesson-prose pre .hljs-title\.function_,
+  .wf-lesson-prose pre .hljs-section {
+    color: #795E26 !important;
+  }
+
+  .wf-lesson-prose pre .hljs-title\.class_,
+  .wf-lesson-prose pre .hljs-class .hljs-title {
+    color: #267F99 !important;
+  }
+
+  .wf-lesson-prose pre .hljs-string,
+  .wf-lesson-prose pre .hljs-doctag,
+  .wf-lesson-prose pre .hljs-regexp,
+  .wf-lesson-prose pre .hljs-meta .hljs-string {
+    color: #A31515 !important;
+  }
+
+  .wf-lesson-prose pre .hljs-number {
+    color: #098658 !important;
+  }
+
+  .wf-lesson-prose pre .hljs-variable,
+  .wf-lesson-prose pre .hljs-template-variable,
+  .wf-lesson-prose pre .hljs-attr,
+  .wf-lesson-prose pre .hljs-attribute,
+  .wf-lesson-prose pre .hljs-params {
+    color: #001080 !important;
+  }
+
+  .wf-lesson-prose pre .hljs-operator,
+  .wf-lesson-prose pre .hljs-punctuation {
+    color: #1E293B !important;
+  }
+
+  /* B&W friendly Practice Questions box for print */
+  .wf-practice-box {
+    background: #FFFFFF !important;
+    border: 1.5px solid #334155 !important;
+    box-shadow: none !important;
+  }
+
+  .wf-practice-box .wf-practice-corner {
+    border-color: #334155 !important;
+  }
+
+  .wf-practice-box .wf-practice-icon {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    border: 1.5px solid #334155 !important;
+    box-shadow: none !important;
+  }
+
+  .wf-practice-box .wf-practice-pill {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    border-color: #64748B !important;
+  }
 }

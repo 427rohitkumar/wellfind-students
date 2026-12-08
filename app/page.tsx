@@ -1,69 +1,134 @@
-import Image from "next/image";
+import { BookOpen, CheckSquare, GraduationCap, MessageCircle } from "lucide-react";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
+import { LoginForm } from "@/components/LoginForm";
+import {
+  CONTACT_EMAIL,
+  CONTACT_PHONE_DISPLAY,
+  getWhatsAppUrl,
+  siteConfig,
+} from "@/config/site";
 
-export default function Home() {
+export default function StudentsLandingPage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <>
+      <SiteHeader />
+
+      <main id="main-content" className="flex-1">
+        {/* Hero Section: same #101D36 background as Header */}
+        <section className="border-b border-[#1E3154] bg-[#101D36] text-white">
+          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-12 lg:px-8">
+            {/* Left Side: Simple, clear text */}
+            <div className="lg:col-span-7">
+              <p className="text-sm font-semibold text-[#35D0BA]">
+                Wellfind Academic • Student Learning Portal
+              </p>
+              <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-5xl">
+                Serious Online Learning, Made Simple.
+              </h1>
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+                Sign in to access your enrolled skill courses, structured
+                lessons, study notes, and practice questions. Class 1 to 10
+                school learning will also be added here soon.
+              </p>
+              <div className="mt-6">
+                <a
+                  href={siteConfig.mainSiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm font-medium text-slate-300 underline decoration-slate-500 underline-offset-4 hover:text-white"
+                >
+                  Looking for home tuition? Visit wellfindacademic.com
+                </a>
+              </div>
+            </div>
+
+            {/* Right Side: Simple Login Form */}
+            <div className="lg:col-span-5">
+              <LoginForm compact />
+            </div>
+          </div>
+        </section>
+
+        {/* Simple Portal Overview */}
+        <section id="portal" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
+          <h2 className="text-xl font-bold text-[#101D36] sm:text-2xl">
+            What is inside your dashboard
+          </h2>
+          <p className="mt-1.5 text-sm text-[#53647D]">
+            Everything you need to study without distractions.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+
+          <div className="mt-6 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+            <div className="flex items-start gap-4 p-6">
+              <BookOpen className="mt-0.5 h-5 w-5 shrink-0 text-[#0F6F63]" />
+              <div>
+                <h3 className="text-base font-semibold text-[#101D36]">
+                  Enrolled Online Courses
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed text-[#53647D]">
+                  Open your active courses, watch lesson videos, and read
+                  structured notes and code examples module by module.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-4 p-6">
+              <CheckSquare className="mt-0.5 h-5 w-5 shrink-0 text-[#0F6F63]" />
+              <div>
+                <h3 className="text-base font-semibold text-[#101D36]">
+                  Practice &amp; Progress Tracking
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed text-[#53647D]">
+                  Solve chapter practice questions, mark completed lessons, and
+                  keep track of your course validity.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-4 p-6">
+              <GraduationCap className="mt-0.5 h-5 w-5 shrink-0 text-[#0F6F63]" />
+              <div>
+                <h3 className="text-base font-semibold text-[#101D36]">
+                  Class 1–10 School Learning (Coming Soon)
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed text-[#53647D]">
+                  Currently focused on skill-based online courses. Academic
+                  subjects for Classes 1 to 10 will be added to this same
+                  account in the next phase.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Simple Support Strip */}
+        <section id="support" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="text-base font-bold text-[#101D36]">
+                Need help logging in?
+              </h2>
+              <p className="mt-1 text-sm text-[#53647D]">
+                Call {CONTACT_PHONE_DISPLAY} or email {CONTACT_EMAIL}
+              </p>
+            </div>
+            <a
+              href={getWhatsAppUrl(
+                "Hi Wellfind Academic, I need help with my Student Portal login."
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 self-start rounded-lg bg-[#101D36] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1E3154] sm:self-auto"
+            >
+              <MessageCircle className="h-4 w-4 text-[#35D0BA]" />
+              WhatsApp Support
+            </a>
+          </div>
+        </section>
       </main>
-    </div>
+
+      <SiteFooter />
+    </>
   );
 }

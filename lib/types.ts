@@ -1,0 +1,106 @@
+export interface StudentUser {
+  id: number | string;
+  email: string;
+  name?: string | null;
+  phone?: string | null;
+  role?: string;
+  roles?: string[];
+  status?: string;
+  avatar?: string | null;
+}
+
+export interface PracticeQuestion {
+  id?: string;
+  type?: string;
+  text?: string;
+  question?: string;
+  prompt?: string;
+  options?: string[];
+  answer?: string;
+  hint?: string;
+  explanation?: string;
+}
+
+export interface AudioSyncCue {
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface LessonSection {
+  id: string;
+  title: string;
+  body: string;
+  hinglishBody?: string;
+  summaryBody?: string;
+  audioUrl?: string;
+  audioSrtName?: string;
+  audioSync?: AudioSyncCue[];
+  isQuestionsSection?: boolean;
+}
+
+export interface CourseLesson {
+  id: number | string;
+  title: string;
+  slug: string;
+  contentType?: string;
+  chapterNumber: number | null;
+  chapterTitle: string;
+  summary: string;
+  intro?: string;
+  learnPoints?: string[];
+  keyPoints?: string[];
+  sections?: LessonSection[] | null;
+  body: string | null;
+  youtubeUrl: string;
+  readingMinutes: number | null;
+  practiceQuestions: PracticeQuestion[] | null;
+  courseName: string;
+  courseCategory: string;
+  updatedAt?: string;
+}
+
+export interface SkillCourse {
+  id: number | string;
+  title: string;
+  slug?: string;
+  category: string;
+  mainCategory?: string;
+  skillLevel?: string;
+  instructorName?: string;
+  durationLabel?: string;
+  validityDays?: number;
+  planName?: string;
+  regularPrice?: number;
+  salePrice?: number;
+  effectivePrice?: number;
+  razorpayEnabled?: boolean;
+  thumbnailUrl?: string | null;
+  description?: string;
+  toolsCovered?: string[];
+  studyCourseName?: string;
+  lessonCount?: number;
+  isEnrolled?: boolean;
+}
+
+export interface CourseEnrollment {
+  id: number | string;
+  courseId: number | string;
+  courseTitle?: string;
+  amountPaid?: number;
+  paymentStatus?: string;
+  paymentGateway?: string;
+  purchasedAt?: string;
+  expiresAt?: string | null;
+  isExpired: boolean;
+  daysRemaining: number | null;
+  status?: string;
+  course: SkillCourse | null;
+  lessons: CourseLesson[];
+  totalLessons: number;
+}
+
+export interface StudentCoursesResponse {
+  enrolled: CourseEnrollment[];
+  catalog: SkillCourse[];
+}
