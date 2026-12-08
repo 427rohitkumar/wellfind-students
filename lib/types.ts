@@ -75,6 +75,7 @@ export interface SkillCourse {
   salePrice?: number;
   effectivePrice?: number;
   razorpayEnabled?: boolean;
+  thumbnail?: string | null;
   thumbnailUrl?: string | null;
   description?: string;
   toolsCovered?: string[];
@@ -96,6 +97,12 @@ export interface CourseEnrollment {
   daysRemaining: number | null;
   status?: string;
   course: SkillCourse | null;
+  studyCourse?: {
+    courseName?: string;
+    courseCategory?: string;
+    description?: string;
+    thumbnail?: string | null;
+  } | null;
   lessons: CourseLesson[];
   totalLessons: number;
 }

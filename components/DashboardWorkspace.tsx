@@ -962,15 +962,21 @@ export function DashboardWorkspace({
                   ).length;
                   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
+                  const thumb =
+                    course?.thumbnail ||
+                    course?.thumbnailUrl ||
+                    item.studyCourse?.thumbnail ||
+                    null;
+
                   return (
                     <article
                       key={item.id}
                       className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md"
                     >
                       <div>
-                        {course?.thumbnailUrl ? (
+                        {thumb ? (
                           <Image
-                            src={resolveMediaUrl(course.thumbnailUrl)}
+                            src={resolveMediaUrl(thumb)}
                             alt={title}
                             width={640}
                             height={360}
@@ -2042,15 +2048,17 @@ export function DashboardWorkspace({
                     salePrice > 0 ? salePrice : regPrice > 0 ? regPrice : 0;
                   const isBuying = String(buyingCourseId) === String(course.id);
 
+                  const catalogThumb = course.thumbnail || course.thumbnailUrl || null;
+
                   return (
                     <article
                       key={course.id}
                       className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
                     >
                       <div>
-                        {course.thumbnailUrl ? (
+                        {catalogThumb ? (
                           <Image
-                            src={resolveMediaUrl(course.thumbnailUrl)}
+                            src={resolveMediaUrl(catalogThumb)}
                             alt={course.title}
                             width={640}
                             height={360}
