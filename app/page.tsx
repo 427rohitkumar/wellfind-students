@@ -1,7 +1,9 @@
+import Image from "next/image";
 import { BookOpen, CheckSquare, GraduationCap, Headphones, Languages, MessageCircle } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { LoginForm } from "@/components/LoginForm";
+import { HeroZoomStage } from "@/components/HeroZoomStage";
 import { JsonLd, buildFaqJsonLd } from "@/components/JsonLd";
 import {
   CONTACT_EMAIL,
@@ -19,17 +21,17 @@ export default function StudentsLandingPage() {
 
       <main id="main-content" className="flex-1">
         {/* Hero Section: same #101D36 background as Header */}
-        <section className="border-b border-[#1E3154] bg-[#101D36] text-white">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-12 lg:px-8">
+        <HeroZoomStage>
+          <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-12 lg:gap-10 lg:px-8">
             {/* Left Side: Simple, clear text */}
-            <div className="lg:col-span-7">
+            <div className="lg:col-span-6">
               <p className="text-sm font-semibold text-[#35D0BA]">
                 Wellfind Academic • Student Learning Portal
               </p>
               <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-5xl">
                 Serious Online Learning, Made Simple.
               </h1>
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+              <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
                 Sign in to access your enrolled skill courses, structured
                 lessons, study notes, and practice questions. Class 1 to 10
                 school learning will also be added here soon.
@@ -46,12 +48,57 @@ export default function StudentsLandingPage() {
               </div>
             </div>
 
-            {/* Right Side: Simple Login Form */}
-            <div className="lg:col-span-5">
-              <LoginForm compact />
+            {/* Right Side: Student Login Form with Girl (top-left) & Boy (leaning right edge) */}
+            <div className="lg:col-span-6">
+              <div className="relative mx-auto w-full max-w-[535px] pt-24 sm:pt-28 sm:pr-32 md:pr-40 lg:ml-auto lg:mr-0 lg:pt-24">
+                {/* Soft teal decorative accent behind top-left & right */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -left-2 top-16 h-24 w-48 -rotate-6 rounded-full bg-[#35D0BA]/20 blur-sm sm:top-20"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-12 top-16 hidden h-28 w-44 rotate-12 rounded-full bg-[#35D0BA]/15 blur-sm sm:block"
+                />
+
+                {/* Girl reading with tablet & book — raised higher above top-left of card */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-4 left-0 z-0 w-44 select-none sm:-top-5 sm:left-1 sm:w-52 md:w-56"
+                >
+                  <Image
+                    src="/Student-Reading-with-Tablet-and-Book.png"
+                    alt=""
+                    width={240}
+                    height={190}
+                    className="h-auto w-full object-contain drop-shadow-xl"
+                    priority
+                  />
+                </div>
+
+                {/* Boy typing on laptop — tucked tightly against the right edge of the card */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-1 right-0 z-0 hidden w-48 select-none sm:block md:w-52"
+                >
+                  <Image
+                    src="/Student-Typing-on-Laptop.png"
+                    alt=""
+                    width={260}
+                    height={390}
+                    className="h-auto w-full object-contain drop-shadow-2xl"
+                    priority
+                  />
+                </div>
+
+                {/* Login Card */}
+                <div data-hero-login-card className="relative z-10 w-full max-w-[390px]">
+                  <LoginForm compact />
+                </div>
+              </div>
             </div>
           </div>
-        </section>
+        </HeroZoomStage>
 
         {/* Simple Portal Overview */}
         <section id="portal" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
