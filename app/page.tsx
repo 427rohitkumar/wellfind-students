@@ -1,17 +1,20 @@
-import { BookOpen, CheckSquare, GraduationCap, MessageCircle } from "lucide-react";
+import { BookOpen, CheckSquare, GraduationCap, Headphones, Languages, MessageCircle } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { LoginForm } from "@/components/LoginForm";
+import { JsonLd, buildFaqJsonLd } from "@/components/JsonLd";
 import {
   CONTACT_EMAIL,
   CONTACT_PHONE_DISPLAY,
   getWhatsAppUrl,
+  LANDING_FAQS,
   siteConfig,
 } from "@/config/site";
 
 export default function StudentsLandingPage() {
   return (
     <>
+      <JsonLd data={buildFaqJsonLd()} />
       <SiteHeader />
 
       <main id="main-content" className="flex-1">
@@ -64,11 +67,41 @@ export default function StudentsLandingPage() {
               <BookOpen className="mt-0.5 h-5 w-5 shrink-0 text-[#0F6F63]" />
               <div>
                 <h3 className="text-base font-semibold text-[#101D36]">
-                  Enrolled Online Courses
+                  Enrolled Online Courses &amp; Modular Lessons
                 </h3>
                 <p className="mt-1 text-sm leading-relaxed text-[#53647D]">
                   Open your active courses, watch lesson videos, and read
-                  structured notes and code examples module by module.
+                  step-by-step modules, code examples, and PDF-ready notes
+                  without distractions.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-4 p-6">
+              <Languages className="mt-0.5 h-5 w-5 shrink-0 text-[#0F6F63]" />
+              <div>
+                <h3 className="text-base font-semibold text-[#101D36]">
+                  3 Reading Modes: English, Hinglish &amp; Quick Summary
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed text-[#53647D]">
+                  Switch every section between standard <strong>English</strong>,
+                  easy-to-understand <strong>Hinglish</strong>, and crisp
+                  bullet-point <strong>Quick Summary</strong> for fast revision
+                  before tests.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-4 p-6">
+              <Headphones className="mt-0.5 h-5 w-5 shrink-0 text-[#0F6F63]" />
+              <div>
+                <h3 className="text-base font-semibold text-[#101D36]">
+                  Audio Listener with Live Text Highlight &amp; Auto-Scroll
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed text-[#53647D]">
+                  Don&apos;t feel like reading? Tap the Headphones icon in
+                  English mode to listen to the lesson while each spoken line
+                  highlights and auto-scrolls smoothly on your screen.
                 </p>
               </div>
             </div>
@@ -77,11 +110,12 @@ export default function StudentsLandingPage() {
               <CheckSquare className="mt-0.5 h-5 w-5 shrink-0 text-[#0F6F63]" />
               <div>
                 <h3 className="text-base font-semibold text-[#101D36]">
-                  Practice &amp; Progress Tracking
+                  Chapter Practice Questions &amp; Progress Tracking
                 </h3>
                 <p className="mt-1 text-sm leading-relaxed text-[#53647D]">
-                  Solve chapter practice questions, mark completed lessons, and
-                  keep track of your course validity.
+                  Solve dedicated practice questions at the end of every module
+                  with hints and answers, mark completed lessons, and track your
+                  course progress and validity.
                 </p>
               </div>
             </div>
@@ -99,6 +133,26 @@ export default function StudentsLandingPage() {
                 </p>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Student Login FAQs (SEO & Student Help) */}
+        <section id="faq" className="mx-auto max-w-6xl px-4 pb-12 sm:px-6 lg:px-8">
+          <h2 className="text-xl font-bold text-[#101D36] sm:text-2xl">
+            Wellfind Academic Student Login — FAQs
+          </h2>
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
+            {LANDING_FAQS.slice(0, 4).map((faq) => (
+              <div
+                key={faq.question}
+                className="rounded-xl border border-slate-200 bg-white p-5"
+              >
+                <h3 className="text-sm font-bold text-[#101D36]">{faq.question}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#53647D]">
+                  {faq.answer}
+                </p>
+              </div>
+            ))}
           </div>
         </section>
 

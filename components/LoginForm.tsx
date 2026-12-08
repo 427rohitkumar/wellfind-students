@@ -13,7 +13,7 @@ import {
   Lock,
   Mail,
 } from "lucide-react";
-import { getStoredToken, loginStudent } from "@/lib/api";
+import { clearStoredSession, fetchStudentMe, getStoredToken, loginStudent } from "@/lib/api";
 
 interface LoginFormProps {
   compact?: boolean;
@@ -26,13 +26,28 @@ export function LoginForm({ compact = false }: LoginFormProps) {
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!compact && getStoredToken()) {
-      router.replace("/dashboard");
-    }
-  }, [compact, router]);
+    const token = getStoredToken();
+    if (!token) return;
+    let cancelled = false;
+    void Promise.resolve().then(async () => {
+      if (cancelled) return;
+      setCheckingSession(true);
+      try {
+        await fetchStudentMe();
+        if (!cancelled) router.replace("/dashboard");
+      } catch {
+        clearStoredSession();
+        if (!cancelled) setCheckingSession(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -110,6 +125,12 @@ export function LoginForm({ compact = false }: LoginFormProps) {
       )}
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        {checkingSession && (
+          <div className="flex items-center gap-2 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-medium text-teal-900">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <span>Signing you back into your dashboard…</span>
+          </div>
+        )}
         <div>
           <label
             htmlFor={compact ? "hero-identifier" : "student-identifier"}

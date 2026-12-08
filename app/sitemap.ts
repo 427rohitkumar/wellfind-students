@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
 
-const LAST_UPDATED = new Date("2026-12-07");
+const LAST_UPDATED = new Date("2026-12-08");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = siteConfig.url;
@@ -17,7 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${baseUrl}/login`,
       lastModified: LAST_UPDATED,
       changeFrequency: "monthly",
-      priority: 0.6,
+      priority: 0.9,
     },
   ];
 }

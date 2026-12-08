@@ -3,15 +3,21 @@ import type { StudentCoursesResponse, StudentUser } from "./types";
 
 const TOKEN_KEY = "wf_student_token";
 const USER_KEY = "wf_student_user";
+const REMEMBER_KEY = "wf_student_remember";
 
 export function getStoredToken(): string | null {
   if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(TOKEN_KEY);
+  return (
+    window.localStorage.getItem(TOKEN_KEY) ||
+    window.sessionStorage.getItem(TOKEN_KEY)
+  );
 }
 
 export function getStoredUser(): StudentUser | null {
   if (typeof window === "undefined") return null;
-  const raw = window.localStorage.getItem(USER_KEY);
+  const raw =
+    window.localStorage.getItem(USER_KEY) ||
+    window.sessionStorage.getItem(USER_KEY);
   if (!raw) return null;
   try {
     return JSON.parse(raw) as StudentUser;
@@ -20,16 +26,38 @@ export function getStoredUser(): StudentUser | null {
   }
 }
 
-export function setStoredSession(token: string, user: StudentUser): void {
+export function setStoredSession(
+  token: string,
+  user: StudentUser,
+  rememberMe?: boolean
+): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(TOKEN_KEY, token);
-  window.localStorage.setItem(USER_KEY, JSON.stringify(user));
+  const persist =
+    typeof rememberMe === "boolean"
+      ? rememberMe
+      : window.localStorage.getItem(REMEMBER_KEY) === "1" ||
+        Boolean(window.localStorage.getItem(TOKEN_KEY));
+
+  const primary = persist ? window.localStorage : window.sessionStorage;
+  const secondary = persist ? window.sessionStorage : window.localStorage;
+
+  secondary.removeItem(TOKEN_KEY);
+  secondary.removeItem(USER_KEY);
+  secondary.removeItem(REMEMBER_KEY);
+
+  primary.setItem(TOKEN_KEY, token);
+  primary.setItem(USER_KEY, JSON.stringify(user));
+  primary.setItem(REMEMBER_KEY, persist ? "1" : "0");
 }
 
 export function clearStoredSession(): void {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(TOKEN_KEY);
   window.localStorage.removeItem(USER_KEY);
+  window.localStorage.removeItem(REMEMBER_KEY);
+  window.sessionStorage.removeItem(TOKEN_KEY);
+  window.sessionStorage.removeItem(USER_KEY);
+  window.sessionStorage.removeItem(REMEMBER_KEY);
 }
 
 export class ApiError extends Error {
@@ -91,7 +119,7 @@ export async function loginStudent(params: {
     throw new ApiError("Invalid login response from server.", 500);
   }
 
-  setStoredSession(data.token, data.user);
+  setStoredSession(data.token, data.user, params.rememberMe ?? true);
   return { token: data.token, user: data.user };
 }
 

@@ -52,10 +52,18 @@ export function SiteHeader() {
           </a>
           <Link
             href={isLoggedIn ? "/dashboard" : "/login"}
+            className="text-sm font-medium text-slate-300 transition-colors hover:text-white"
+          >
+            {isLoggedIn ? "Dashboard" : "Login"}
+          </Link>
+          <a
+            href={`${siteConfig.mainSiteUrl}/courses`}
+            target="_blank"
+            rel="noopener noreferrer"
             className="rounded-lg bg-[#35D0BA] px-4 py-2 text-sm font-semibold text-[#101D36] transition-colors hover:bg-[#2BBFA9]"
           >
-            {isLoggedIn ? "Dashboard" : "Student Login"}
-          </Link>
+            Explore Courses
+          </a>
         </nav>
 
         {/* Mobile menu button */}
@@ -95,10 +103,19 @@ export function SiteHeader() {
             <Link
               href={isLoggedIn ? "/dashboard" : "/login"}
               onClick={() => setMobileOpen(false)}
+              className="rounded-lg px-3 py-2 text-sm font-medium text-slate-200 hover:bg-[#1B2B47]"
+            >
+              {isLoggedIn ? "Dashboard" : "Login"}
+            </Link>
+            <a
+              href={`${siteConfig.mainSiteUrl}/courses`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileOpen(false)}
               className="mt-2 rounded-lg bg-[#35D0BA] px-4 py-2.5 text-center text-sm font-semibold text-[#101D36]"
             >
-              {isLoggedIn ? "Dashboard" : "Student Login"}
-            </Link>
+              Explore Courses
+            </a>
           </div>
         </div>
       )}

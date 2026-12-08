@@ -19,11 +19,18 @@ export const siteConfig = {
   subTagline:
     "Structured online courses, hands-on coding & skill mastery, and guided student progress — with Class 1 to 10 academic learning coming soon.",
   description:
-    "Dedicated student learning portal by Wellfind Academic (students.wellfindacademic.com). Master serious online courses with structured modules, practical projects, and distraction-free progress tracking.",
+    "Official Wellfind Academic Student Login Portal (students.wellfindacademic.com). Sign in with your student ID, email, or phone number to access your online courses, structured modules, and learning dashboard.",
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://students.wellfindacademic.com",
   mainSiteUrl: MAIN_SITE_URL,
   apiUrl: (process.env.NEXT_PUBLIC_API_URL || "http://localhost:3004").replace(/\/$/, ""),
-  alternateNames: ["Wellfind", "Wellfind Academic", "Wellfind Students"],
+  alternateNames: [
+    "Wellfind",
+    "Wellfind Academic",
+    "Wellfind Students",
+    "Wellfind Academic Student Login",
+    "Wellfind Student Login",
+    "Login Portal for Wellfind",
+  ],
   ogImage: "https://students.wellfindacademic.com/OG-Image-v2.png",
   socialLinks: [
     { label: "Instagram", url: "https://www.instagram.com/wellfindacademic" },
