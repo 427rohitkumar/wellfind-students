@@ -145,6 +145,7 @@ export function LessonHtmlBody({
   activeCueText,
 }: LessonHtmlBodyProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const cleanupRef = useRef<(() => void) | null>(null);
   const [frameHeight, setFrameHeight] = useState(420);
   const isRichDoc = /<style[\s>]|<script[\s>]|<!doctype\b|<html\b/i.test(html || "");
 
@@ -183,12 +184,35 @@ export function LessonHtmlBody({
   if (!html) return null;
 
   if (isRichDoc) {
-    const measure = (el: HTMLIFrameElement | null) => {
+    const resetStyle = `<style data-wf-frame-reset>html,body{max-width:100%!important;overflow-x:hidden!important;box-sizing:border-box;margin:0;padding:4px 0;}img,video,svg,canvas{max-width:100%!important;height:auto!important;}pre,table{max-width:100%!important;overflow-x:auto!important;}</style>`;
+    const rawWithImgs = withApiImages(html);
+    const srcDoc = /<\/head>/i.test(rawWithImgs)
+      ? rawWithImgs.replace(/<\/head>/i, `${resetStyle}</head>`)
+      : `${resetStyle}${rawWithImgs}`;
+
+    const attachAutoResize = (el: HTMLIFrameElement | null) => {
+      cleanupRef.current?.();
       try {
         const d = el?.contentDocument;
         if (!d) return;
-        const h = Math.max(d.documentElement?.scrollHeight || 0, d.body?.scrollHeight || 0, 260);
-        setFrameHeight(h + 16);
+        const measure = () => {
+          const h = Math.max(d.documentElement?.scrollHeight || 0, d.body?.scrollHeight || 0, 200);
+          setFrameHeight(h + 12);
+        };
+        measure();
+        const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+        if (ro && d.body) ro.observe(d.body);
+        if (ro && d.documentElement) ro.observe(d.documentElement);
+        Array.from(d.images || []).forEach((img) => {
+          if (!img.complete) img.addEventListener("load", measure, { once: true });
+        });
+        const t1 = setTimeout(measure, 200);
+        const t2 = setTimeout(measure, 800);
+        cleanupRef.current = () => {
+          ro?.disconnect();
+          clearTimeout(t1);
+          clearTimeout(t2);
+        };
       } catch {
         /* ignore */
       }
@@ -197,13 +221,10 @@ export function LessonHtmlBody({
       <iframe
         title="Lesson interactive HTML content"
         sandbox="allow-scripts allow-same-origin"
-        srcDoc={withApiImages(html)}
-        onLoad={(e) => {
-          const el = e.currentTarget;
-          measure(el);
-          setTimeout(() => measure(el), 150);
-        }}
-        style={{ width: "100%", height: frameHeight, border: 0, display: "block", background: "#fff", borderRadius: 12 }}
+        scrolling="no"
+        srcDoc={srcDoc}
+        onLoad={(e) => attachAutoResize(e.currentTarget)}
+        style={{ width: "100%", height: frameHeight, border: 0, display: "block", background: "#fff", borderRadius: 12, overflow: "hidden" }}
       />
     );
   }
