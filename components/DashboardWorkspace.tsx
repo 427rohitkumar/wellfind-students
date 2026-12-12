@@ -74,6 +74,7 @@ import type {
 import { StudentOverviewTab } from "./StudentOverviewTab";
 import { StudentProfileTab } from "./StudentProfileTab";
 import { LessonHtmlBody } from "./LessonHtmlBody";
+import { InteractivePlayerFrame } from "./InteractivePlayerFrame";
 import { ModuleSearchBar } from "./ModuleSearchBar";
 import { CodePlayground } from "./CodePlayground";
 import { PracticeQuestionsSection } from "./PracticeQuestionsSection";
@@ -1479,6 +1480,21 @@ export function DashboardWorkspace({
                             </p>
                           )}
                       </header>
+
+                      {/* Interactive .player.js Video Player (shown at top of Section 1) */}
+                      {isFirstSection &&
+                        (activeLesson.playerUrl ||
+                          activeSection?.playerUrl ||
+                          activeLesson.sections?.[0]?.playerUrl) && (
+                          <InteractivePlayerFrame
+                            playerUrl={
+                              (activeLesson.playerUrl ||
+                                activeSection?.playerUrl ||
+                                activeLesson.sections?.[0]?.playerUrl) as string
+                            }
+                            title={activeLesson.title}
+                          />
+                        )}
 
                       {/* Video Player (shown on Section 1) */}
                       {isFirstSection &&

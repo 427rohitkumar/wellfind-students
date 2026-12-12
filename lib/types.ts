@@ -55,6 +55,8 @@ export interface LessonSection {
   audioUrl?: string;
   audioSrtName?: string;
   audioSync?: AudioSyncCue[];
+  playerUrl?: string;
+  playerName?: string;
   isQuestionsSection?: boolean;
 }
 
@@ -72,6 +74,8 @@ export interface CourseLesson {
   sections?: LessonSection[] | null;
   body: string | null;
   youtubeUrl: string;
+  playerUrl?: string;
+  playerName?: string;
   readingMinutes: number | null;
   practiceQuestions: PracticeQuestion[] | null;
   courseName: string;
