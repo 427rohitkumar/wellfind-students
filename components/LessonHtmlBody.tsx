@@ -4,10 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import hljs from "highlight.js/lib/common";
 import { withApiImages } from "@/lib/lessonUtils";
 
+interface AudioCueItem {
+  start: number;
+  end: number;
+  text: string;
+}
+
 interface LessonHtmlBodyProps {
   html?: string | null;
   className?: string;
   activeCueText?: string | null;
+  audioSync?: AudioCueItem[];
+  onCueJump?: (startTime: number) => void;
 }
 
 interface CharPtr {
@@ -143,11 +151,125 @@ export function LessonHtmlBody({
   html,
   className = "wf-lesson-prose mt-7",
   activeCueText,
+  audioSync,
+  onCueJump,
 }: LessonHtmlBodyProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
+  const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
   const [frameHeight, setFrameHeight] = useState(420);
   const isRichDoc = /<style[\s>]|<script[\s>]|<!doctype\b|<html\b/i.test(html || "");
+
+  const jumpToPoint = (targetNode: Node | null, targetOffset: number) => {
+    const root = containerRef.current;
+    if (!root || !onCueJump || !Array.isArray(audioSync) || audioSync.length === 0) return;
+
+    const { flat, ptrs } = buildNormalizedTextIndex(root);
+    if (ptrs.length === 0) return;
+
+    let clickedFlatIdx = -1;
+    if (targetNode) {
+      if (targetNode.nodeType === Node.TEXT_NODE) {
+        clickedFlatIdx = ptrs.findIndex(
+          (p) => p.node === targetNode && p.offset >= targetOffset
+        );
+        if (clickedFlatIdx === -1) {
+          for (let i = ptrs.length - 1; i >= 0; i--) {
+            if (ptrs[i].node === targetNode) {
+              clickedFlatIdx = i;
+              break;
+            }
+          }
+        }
+      } else if (targetNode instanceof Element) {
+        clickedFlatIdx = ptrs.findIndex((p) => targetNode.contains(p.node));
+      }
+    }
+
+    if (clickedFlatIdx === -1) {
+      const selText = window.getSelection()?.toString().trim();
+      if (selText) {
+        const rangeMatch = findCueRange(flat, selText);
+        if (rangeMatch) clickedFlatIdx = rangeMatch.start;
+      }
+    }
+    if (clickedFlatIdx === -1) return;
+
+    // Map each cue sequentially onto flat text so repeated words/phrases resolve to the right cue
+    let searchCursor = 0;
+    let bestCue: AudioCueItem | null = null;
+    let bestDistance = Infinity;
+
+    for (const cue of audioSync) {
+      const norm = cue.text.toLowerCase().replace(/\s+/g, " ").trim();
+      let start = norm ? flat.indexOf(norm, searchCursor) : -1;
+      let end = start !== -1 ? start + norm.length - 1 : -1;
+      if (start === -1) {
+        const fallback = findCueRange(flat.slice(searchCursor), cue.text);
+        if (fallback) {
+          start = searchCursor + fallback.start;
+          end = searchCursor + fallback.end;
+        }
+      }
+      if (start !== -1) {
+        searchCursor = Math.max(searchCursor, start + 1);
+        if (clickedFlatIdx >= start && clickedFlatIdx <= end) {
+          bestCue = cue;
+          bestDistance = 0;
+          break;
+        }
+        const dist = Math.min(
+          Math.abs(clickedFlatIdx - start),
+          Math.abs(clickedFlatIdx - end)
+        );
+        if (dist < bestDistance) {
+          bestDistance = dist;
+          bestCue = cue;
+        }
+      }
+    }
+
+    if (bestCue) {
+      onCueJump(bestCue.start);
+    }
+  };
+
+  const handleDoubleClick = () => {
+    if (!onCueJump || !audioSync?.length) return;
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0);
+    jumpToPoint(range.startContainer, range.startOffset);
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!onCueJump || !audioSync?.length || e.changedTouches.length !== 1) return;
+    const touch = e.changedTouches[0];
+    const now = Date.now();
+    const prev = lastTapRef.current;
+    if (
+      prev &&
+      now - prev.time < 350 &&
+      Math.hypot(touch.clientX - prev.x, touch.clientY - prev.y) < 28
+    ) {
+      lastTapRef.current = null;
+      const docWithCaret = document as Document & {
+        caretRangeFromPoint?: (x: number, y: number) => Range | null;
+      };
+      const range = docWithCaret.caretRangeFromPoint?.(touch.clientX, touch.clientY);
+      if (range) {
+        jumpToPoint(range.startContainer, range.startOffset);
+      } else {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0) {
+          const r = sel.getRangeAt(0);
+          jumpToPoint(r.startContainer, r.startOffset);
+        }
+      }
+    } else {
+      lastTapRef.current = { time: now, x: touch.clientX, y: touch.clientY };
+    }
+  };
 
   useEffect(() => {
     const root = containerRef.current;
@@ -233,6 +355,8 @@ export function LessonHtmlBody({
     <div
       ref={containerRef}
       className={className}
+      onDoubleClick={handleDoubleClick}
+      onTouchEnd={handleTouchEnd}
       dangerouslySetInnerHTML={{ __html: withApiImages(html) }}
     />
   );

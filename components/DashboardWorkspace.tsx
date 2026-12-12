@@ -140,6 +140,37 @@ export function DashboardWorkspace({
   const [activeAudioKey, setActiveAudioKey] = useState<string | null>(null);
   const [audioTime, setAudioTime] = useState(0);
   const audioRef = useRef<HTMLAudioElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+      const el = audioRef.current;
+      if (!el) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.tagName === "BUTTON" ||
+          target.tagName === "A" ||
+          target.isContentEditable ||
+          Boolean(target.closest(".cm-editor, [role='textbox'], iframe")))
+      ) {
+        return;
+      }
+      e.preventDefault();
+      if (el.paused) {
+        el.play().catch(() => {});
+      } else {
+        el.pause();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   const [collapsedPlaylistIds, setCollapsedPlaylistIds] = useState<
     Record<string, boolean>
   >({});
@@ -1606,6 +1637,15 @@ export function DashboardWorkspace({
                               <LessonHtmlBody
                                 html={chosenFmt.html}
                                 activeCueText={activeCue?.text || null}
+                                audioSync={activeCues}
+                                onCueJump={(startTime) => {
+                                  const el = audioRef.current;
+                                  if (!el) return;
+                                  el.currentTime = startTime;
+                                  setAudioTime(startTime);
+                                  setActiveAudioKey(audioKey);
+                                  el.play().catch(() => {});
+                                }}
                                 className="wf-lesson-prose mt-4"
                               />
                             ) : (
