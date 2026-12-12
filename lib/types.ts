@@ -12,6 +12,8 @@ export interface StudentUser {
 export interface PracticeQuestion {
   id?: string;
   type?: string;
+  mcqMode?: "static" | "dynamic";
+  minWords?: number;
   text?: string;
   question?: string;
   prompt?: string;
@@ -20,6 +22,23 @@ export interface PracticeQuestion {
   hint?: string;
   explanation?: string;
 }
+
+export interface QuestionSubmissionRecord {
+  type: "mcq" | "short" | "long";
+  mcqMode?: "static" | "dynamic";
+  status: "completed";
+  selectedOption?: string;
+  isCorrect?: boolean;
+  answerText?: string;
+  wordCount?: number;
+  minWords?: number;
+  submittedAt: string;
+}
+
+export type QuestionSubmissionsMap = Record<
+  string,
+  Record<string, QuestionSubmissionRecord>
+>;
 
 export interface AudioSyncCue {
   start: number;
@@ -94,6 +113,8 @@ export interface CourseEnrollment {
   purchasedAt?: string;
   expiresAt?: string | null;
   isExpired: boolean;
+  keepContentAfterExpiry?: boolean;
+  classesEnded?: boolean;
   daysRemaining: number | null;
   status?: string;
   course: SkillCourse | null;
@@ -105,6 +126,18 @@ export interface CourseEnrollment {
   } | null;
   lessons: CourseLesson[];
   totalLessons: number;
+  completedLessonIds?: string[];
+  questionSubmissions?: QuestionSubmissionsMap;
+  completionPercent?: number;
+  completedLessonsCount?: number;
+  totalLessonsCount?: number;
+  completedQuestionsCount?: number;
+  totalQuestionsCount?: number;
+  quizCorrectCount?: number;
+  quizAttemptedCount?: number;
+  lastLessonId?: string | null;
+  lastActivityAt?: string | null;
+  completedAt?: string | null;
 }
 
 export interface StudentCoursesResponse {

@@ -1,5 +1,9 @@
 import { siteConfig } from "@/config/site";
-import type { StudentCoursesResponse, StudentUser } from "./types";
+import type {
+  QuestionSubmissionsMap,
+  StudentCoursesResponse,
+  StudentUser,
+} from "./types";
 
 const TOKEN_KEY = "wf_student_token";
 const USER_KEY = "wf_student_user";
@@ -236,6 +240,51 @@ export async function fetchStudentCourses(): Promise<StudentCoursesResponse> {
     enrolled: res?.data?.enrolled || [],
     catalog: res?.data?.catalog || [],
   };
+}
+
+export interface CourseProgressResponse {
+  enrollmentId: number | string;
+  courseId: string;
+  completedLessonIds: string[];
+  questionSubmissions: QuestionSubmissionsMap;
+  completionPercent: number;
+  completedLessonsCount: number;
+  totalLessonsCount: number;
+  completedQuestionsCount: number;
+  totalQuestionsCount: number;
+  quizCorrectCount: number;
+  quizAttemptedCount: number;
+  lastLessonId: string | null;
+  lastActivityAt: string | null;
+  completedAt: string | null;
+}
+
+export interface CourseProgressPayload {
+  action: "submit_question" | "toggle_lesson" | "set_last_lesson" | "sync_legacy";
+  lessonId?: string | number;
+  questionKey?: string;
+  selectedOption?: string;
+  answerText?: string;
+  markDone?: boolean;
+  completedLessonIds?: Array<string | number>;
+  practiceProgress?: Record<string, string[]>;
+}
+
+export async function saveStudentCourseProgress(
+  courseId: number | string,
+  payload: CourseProgressPayload
+): Promise<CourseProgressResponse> {
+  const res = await apiRequest<{ data?: CourseProgressResponse }>(
+    `/api/student/courses/${encodeURIComponent(String(courseId))}/progress`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+  if (!res?.data) {
+    throw new ApiError("Could not save course progress.", 500);
+  }
+  return res.data;
 }
 
 export interface RazorpayOrderData {

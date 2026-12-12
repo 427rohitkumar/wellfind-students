@@ -16,6 +16,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Code2,
   CreditCard,
   GraduationCap,
   Headphones,
@@ -49,6 +50,7 @@ import {
   getStoredToken,
   loadRazorpayCheckout,
   logoutStudent,
+  saveStudentCourseProgress,
   verifyCoursePayment,
 } from "@/lib/api";
 import {
@@ -61,7 +63,6 @@ import {
   getYoutubeEmbedUrl,
   resolveMediaUrl,
   toggleCompletedLessonId,
-  togglePracticeQuestion,
   type PracticeProgressMap,
 } from "@/lib/lessonUtils";
 import type {
@@ -74,12 +75,22 @@ import { StudentOverviewTab } from "./StudentOverviewTab";
 import { StudentProfileTab } from "./StudentProfileTab";
 import { LessonHtmlBody } from "./LessonHtmlBody";
 import { ModuleSearchBar } from "./ModuleSearchBar";
+import { CodePlayground } from "./CodePlayground";
+import { PracticeQuestionsSection } from "./PracticeQuestionsSection";
+import {
+  getCodingEnrollments,
+  getDefaultLanguageForEnrollments,
+  inferLanguageForEnrollment,
+  isCodingEnrollment,
+  type PlaygroundLanguage,
+} from "@/lib/codingAccess";
 
-type DashboardTab = "dashboard" | "learning" | "catalog" | "profile";
+type DashboardTab = "dashboard" | "learning" | "playground" | "catalog" | "profile";
 
 const TAB_ROUTES: Record<DashboardTab, string> = {
   dashboard: "/dashboard",
   learning: "/dashboard/courses",
+  playground: "/dashboard/playground",
   catalog: "/dashboard/catalog",
   profile: "/dashboard/profile",
 };
@@ -134,9 +145,6 @@ export function DashboardWorkspace({
   const [expandedPlaylistIds, setExpandedPlaylistIds] = useState<
     Record<string, boolean>
   >({});
-  const [revealedAnswers, setRevealedAnswers] = useState<Record<number, boolean>>(
-    {}
-  );
 
   // Catalog filters & checkout
   const [searchQuery, setSearchQuery] = useState("");
@@ -158,12 +166,53 @@ export function DashboardWorkspace({
       try {
         const me = await fetchStudentMe();
         setUser(me);
-        setCompletedIds(getCompletedLessonIds(me.id));
-        setPracticeProgress(getPracticeProgress(me.id));
+        const localCompleted = getCompletedLessonIds(me.id);
+        const localPractice = getPracticeProgress(me.id);
+        setPracticeProgress(localPractice);
 
         const coursesData = await fetchStudentCourses();
+        const serverCompleted = new Set<string>(localCompleted);
+        for (const e of coursesData.enrolled) {
+          for (const lid of e.completedLessonIds || []) {
+            serverCompleted.add(String(lid));
+          }
+        }
+        setCompletedIds(Array.from(serverCompleted));
         setEnrolled(coursesData.enrolled);
         setCatalog(coursesData.catalog);
+
+        // One-time background sync of legacy localStorage progress to backend DB
+        for (const e of coursesData.enrolled) {
+          const courseKey = String(e.courseId || e.id);
+          const hasServerSubs =
+            e.questionSubmissions && Object.keys(e.questionSubmissions).length > 0;
+          const hasServerLessons = (e.completedLessonIds || []).length > 0;
+          const localForCourse = localPractice[courseKey] || {};
+          const relevantLocalCompleted = localCompleted.filter((lid) =>
+            (e.lessons || []).some((l) => String(l.id) === String(lid))
+          );
+          if (
+            !hasServerSubs &&
+            !hasServerLessons &&
+            (relevantLocalCompleted.length > 0 || Object.keys(localForCourse).length > 0)
+          ) {
+            void saveStudentCourseProgress(courseKey, {
+              action: "sync_legacy",
+              completedLessonIds: relevantLocalCompleted,
+              practiceProgress: localForCourse,
+            })
+              .then((res) => {
+                setEnrolled((prev) =>
+                  prev.map((item) =>
+                    String(item.courseId || item.id) === courseKey
+                      ? { ...item, ...res }
+                      : item
+                  )
+                );
+              })
+              .catch(() => {});
+          }
+        }
       } catch (err) {
         const status =
           err && typeof err === "object" && "status" in err
@@ -256,7 +305,6 @@ export function DashboardWorkspace({
 
   const handleOpenCourse = (enrollment: CourseEnrollment) => {
     const courseKey = enrollment.courseId || enrollment.id;
-    setRevealedAnswers({});
     router.push(`/dashboard/courses/${courseKey}`);
   };
 
@@ -265,7 +313,6 @@ export function DashboardWorkspace({
     lesson: CourseLesson
   ) => {
     const courseKey = enrollment.courseId || enrollment.id;
-    setRevealedAnswers({});
     router.push(`/dashboard/courses/${courseKey}?lesson=${lesson.id}`);
   };
 
@@ -277,7 +324,6 @@ export function DashboardWorkspace({
     const courseKey = enrollment.courseId || enrollment.id;
     setSelectedLessonId(lessonId);
     setSelectedSectionIndex(secIndex);
-    setRevealedAnswers({});
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
     const secQuery = secIndex > 0 ? `&section=${secIndex + 1}` : "";
     router.replace(
@@ -286,25 +332,79 @@ export function DashboardWorkspace({
     );
   };
 
-  const handleToggleComplete = (lessonId: string | number) => {
+  const applyProgressPatch = useCallback(
+    (
+      courseKey: string | number,
+      res: Awaited<ReturnType<typeof saveStudentCourseProgress>>
+    ) => {
+      const target = String(courseKey);
+      setEnrolled((prev) =>
+        prev.map((item) =>
+          String(item.courseId || item.id) === target ||
+          String(item.id) === target
+            ? {
+                ...item,
+                completedLessonIds: res.completedLessonIds,
+                questionSubmissions: res.questionSubmissions,
+                completionPercent: res.completionPercent,
+                completedLessonsCount: res.completedLessonsCount,
+                totalLessonsCount: res.totalLessonsCount,
+                completedQuestionsCount: res.completedQuestionsCount,
+                totalQuestionsCount: res.totalQuestionsCount,
+                quizCorrectCount: res.quizCorrectCount,
+                quizAttemptedCount: res.quizAttemptedCount,
+                lastLessonId: res.lastLessonId,
+                lastActivityAt: res.lastActivityAt,
+                completedAt: res.completedAt,
+              }
+            : item
+        )
+      );
+      setCompletedIds((prev) => {
+        const next = new Set(prev);
+        for (const lid of res.completedLessonIds) next.add(String(lid));
+        return Array.from(next);
+      });
+    },
+    []
+  );
+
+  const handleToggleComplete = async (lessonId: string | number) => {
     if (!user) return;
     const updated = toggleCompletedLessonId(user.id, lessonId);
     setCompletedIds(updated);
+    if (activeEnrollment) {
+      const courseKey = activeEnrollment.courseId || activeEnrollment.id;
+      try {
+        const res = await saveStudentCourseProgress(courseKey, {
+          action: "toggle_lesson",
+          lessonId,
+        });
+        applyProgressPatch(courseKey, res);
+      } catch {
+        // Ignore transient network errors
+      }
+    }
   };
 
-  const handleTogglePracticeQuestion = (
+  const handleSubmitPracticeQuestion = async (
     courseId: string | number,
     lessonId: string | number,
-    questionKey: string
+    questionKey: string,
+    payload: {
+      selectedOption?: string;
+      answerText?: string;
+      markDone?: boolean;
+    }
   ) => {
     if (!user) return;
-    const updated = togglePracticeQuestion(
-      user.id,
-      courseId,
+    const res = await saveStudentCourseProgress(courseId, {
+      action: "submit_question",
       lessonId,
-      questionKey
-    );
-    setPracticeProgress(updated);
+      questionKey,
+      ...payload,
+    });
+    applyProgressPatch(courseId, res);
   };
 
   const handleBuyCourse = async (courseId: string | number) => {
@@ -470,11 +570,22 @@ export function DashboardWorkspace({
     );
   });
 
-  const navItems = [
-    { id: "dashboard" as const, label: "Dashboard", icon: LayoutDashboard },
-    { id: "learning" as const, label: "My Courses", badge: enrolled.length, icon: GraduationCap },
-    { id: "catalog" as const, label: "Explore Catalog", badge: catalog.length, icon: ShoppingBag },
-    { id: "profile" as const, label: "My Profile", icon: User },
+  const codingEnrollments = getCodingEnrollments(enrolled);
+  const hasCodingAccess = codingEnrollments.length > 0;
+
+  const navItems: Array<{
+    id: DashboardTab;
+    label: string;
+    badge?: number;
+    icon: typeof LayoutDashboard;
+  }> = [
+    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { id: "learning", label: "My Courses", badge: enrolled.length, icon: GraduationCap },
+    ...(hasCodingAccess
+      ? [{ id: "playground" as const, label: "Code Editor", icon: Code2 }]
+      : []),
+    { id: "catalog", label: "Explore Catalog", badge: catalog.length, icon: ShoppingBag },
+    { id: "profile", label: "My Profile", icon: User },
   ];
 
   const activeNavLabel =
@@ -788,13 +899,24 @@ export function DashboardWorkspace({
           </div>
         </header>
 
-        <div ref={scrollContainerRef} className="wf-print-scroll flex-1 overflow-y-auto">
+        <div
+          ref={scrollContainerRef}
+          className={`wf-print-scroll flex-1 ${
+            activeTab === "playground" && hasCodingAccess
+              ? "overflow-hidden"
+              : "overflow-y-auto"
+          }`}
+        >
           <main
-            className={`mx-auto w-full px-4 py-5 sm:px-6 lg:px-8 print:max-w-none print:p-0 ${
-              activeTab === "learning" && activeEnrollment
-                ? "max-w-[1520px]"
-                : "max-w-7xl"
-            }`}
+            className={
+              activeTab === "playground" && hasCodingAccess
+                ? "h-full w-full max-w-none p-0"
+                : `mx-auto w-full px-4 py-5 sm:px-6 lg:px-8 print:max-w-none print:p-0 ${
+                    activeTab === "learning" && activeEnrollment
+                      ? "max-w-[1520px]"
+                      : "max-w-7xl"
+                  }`
+            }
           >
         {/* Global Notice */}
         {notice.text && (
@@ -958,9 +1080,13 @@ export function DashboardWorkspace({
                     course?.title || item.courseTitle || "Enrolled Course";
                   const total = item.lessons.length;
                   const done = item.lessons.filter((l) =>
-                    completedIds.includes(String(l.id))
+                    (item.completedLessonIds || completedIds).includes(String(l.id))
                   ).length;
-                  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+                  const fallbackPct = total > 0 ? Math.round((done / total) * 100) : 0;
+                  const pct =
+                    typeof item.completionPercent === "number"
+                      ? item.completionPercent
+                      : fallbackPct;
 
                   const thumb =
                     course?.thumbnail ||
@@ -993,7 +1119,11 @@ export function DashboardWorkspace({
                             <span className="rounded-full bg-[#EAF0F8] px-2.5 py-0.5 text-[11px] font-semibold text-[#101D36]">
                               {course?.category || "Skill Course"}
                             </span>
-                            {item.isExpired ? (
+                            {item.isExpired && item.lessons.length > 0 ? (
+                              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                                Classes Ended · Notes Active
+                              </span>
+                            ) : item.isExpired ? (
                               <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-semibold text-red-700">
                                 Expired
                               </span>
@@ -1042,7 +1172,7 @@ export function DashboardWorkspace({
                       </div>
 
                       <div className="border-t border-slate-100 p-4">
-                        {item.isExpired ? (
+                        {item.isExpired && item.lessons.length === 0 ? (
                           <button
                             type="button"
                             onClick={() => handleBuyCourse(item.courseId)}
@@ -1058,7 +1188,11 @@ export function DashboardWorkspace({
                             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#101D36] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#1E3154]"
                           >
                             <PlayCircle className="h-4 w-4 text-[#35D0BA]" />
-                            {done > 0 ? "Continue Learning" : "Start Course"}
+                            {item.isExpired
+                              ? "Open Notes & Recorded Content"
+                              : done > 0
+                                ? "Continue Learning"
+                                : "Start Course"}
                           </button>
                         )}
                       </div>
@@ -1120,6 +1254,20 @@ export function DashboardWorkspace({
                   onSelectLesson={handleOpenLessonInPlayer}
                   className="relative w-full sm:w-72 lg:w-80"
                 />
+                {isCodingEnrollment(activeEnrollment) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      router.push(
+                        `/dashboard/playground?lang=${inferLanguageForEnrollment(activeEnrollment)}`
+                      )
+                    }
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#101D36] px-3.5 py-2 text-xs font-bold text-[#35D0BA] shadow-xs transition hover:bg-[#1E3154]"
+                  >
+                    <Code2 className="h-3.5 w-3.5" />
+                    Code Editor
+                  </button>
+                )}
                 <span className="inline-flex shrink-0 items-center gap-1 self-start rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#101D36] sm:self-auto">
                   <Calendar className="h-3.5 w-3.5 text-[#0F6F63]" />
                   {activeEnrollment.expiresAt
@@ -1499,185 +1647,32 @@ export function DashboardWorkspace({
                         Array.isArray(activeLesson.practiceQuestions) &&
                         activeLesson.practiceQuestions.length > 0 &&
                         (() => {
-                          const pQuestions = activeLesson.practiceQuestions;
                           const courseKey =
                             activeEnrollment.courseId || activeEnrollment.id;
-                          const doneKeys = getLessonCompletedQuestions(
+                          const lessonSubmissions =
+                            activeEnrollment.questionSubmissions?.[
+                              String(activeLesson.id)
+                            ] || {};
+                          const legacyDoneKeys = getLessonCompletedQuestions(
                             practiceProgress,
                             courseKey,
                             activeLesson.id
                           );
-                          const totalQ = pQuestions.length;
-                          const attemptedQ = pQuestions.filter((pq, idx) =>
-                            doneKeys.includes(
-                              pq.id ? String(pq.id) : `q_${idx}`
-                            )
-                          ).length;
-                          const remainingQ = Math.max(0, totalQ - attemptedQ);
-                          const pctQ =
-                            totalQ > 0
-                              ? Math.round((attemptedQ / totalQ) * 100)
-                              : 0;
-
                           return (
-                            <div className="mt-12 border-t border-slate-200 pt-10">
-                              <section className="wf-practice-box relative overflow-hidden rounded-2xl border-2 border-[#101D36]/20 bg-gradient-to-b from-[#F4F8FC] via-white to-[#F8FAFC] p-5 shadow-xs sm:p-7">
-                                {/* Decorative textbook corner brackets */}
-                                <span className="wf-practice-corner pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 rounded-tl border-l-2 border-t-2 border-[#35D0BA]" />
-                                <span className="wf-practice-corner pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 rounded-tr border-r-2 border-t-2 border-[#35D0BA]" />
-                                <span className="wf-practice-corner pointer-events-none absolute bottom-2.5 left-2.5 h-3.5 w-3.5 rounded-bl border-b-2 border-l-2 border-[#35D0BA]" />
-                                <span className="wf-practice-corner pointer-events-none absolute bottom-2.5 right-2.5 h-3.5 w-3.5 rounded-br border-b-2 border-r-2 border-[#35D0BA]" />
-
-                                {/* Textbook Exercise Header + Tracking Stats */}
-                                <div className="border-b-2 border-dashed border-[#101D36]/15 pb-4">
-                                  <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <div className="flex items-center gap-3">
-                                      <span className="wf-practice-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#101D36] text-[#35D0BA] shadow-xs">
-                                        <BookOpen className="h-5 w-5" />
-                                      </span>
-                                      <div>
-                                        <div className="text-[10px] font-extrabold uppercase tracking-widest text-[#0F6F63]">
-                                          Chapter-End Exercise
-                                        </div>
-                                        <h3 className="text-lg font-extrabold text-[#101D36]">
-                                          Practice Questions
-                                        </h3>
-                                      </div>
-                                    </div>
-
-                                    {/* Total / Attempted / Remaining pills */}
-                                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                                      <span className="wf-practice-pill rounded-full border border-[#101D36]/15 bg-white px-2.5 py-1 font-bold text-[#101D36]">
-                                        {totalQ} Total
-                                      </span>
-                                      <span className="wf-practice-pill wf-no-print rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-bold text-emerald-700">
-                                        {attemptedQ} Attempted
-                                      </span>
-                                      <span className="wf-practice-pill wf-no-print rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 font-bold text-amber-700">
-                                        {remainingQ} Remaining
-                                      </span>
-                                    </div>
-                                  </div>
-
-                                  {/* Practice completion progress bar */}
-                                  <div className="wf-no-print mt-3 flex items-center gap-3">
-                                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200/80">
-                                      <div
-                                        className="h-full rounded-full bg-[#35D0BA] transition-all duration-300"
-                                        style={{ width: `${pctQ}%` }}
-                                      />
-                                    </div>
-                                    <span className="text-[11px] font-bold text-[#0F6F63]">
-                                      {pctQ}% done
-                                    </span>
-                                  </div>
-                                </div>
-
-                                <p className="wf-no-print mt-3 text-xs font-medium text-[#53647D]">
-                                  Tick each question once you solve it to track your practice progress for this module.
-                                </p>
-
-                                <ol className="mt-4 space-y-4">
-                                  {pQuestions.map((pq, i) => {
-                                    const qKey = pq.id ? String(pq.id) : `q_${i}`;
-                                    const isAttempted = doneKeys.includes(qKey);
-                                    const qText =
-                                      pq.text ||
-                                      pq.question ||
-                                      pq.prompt ||
-                                      `Question ${i + 1}`;
-                                    const isShown = Boolean(revealedAnswers[i]);
-                                    return (
-                                      <li
-                                        key={qKey}
-                                        className="wf-practice-item border-b border-slate-200/70 pb-4 last:border-b-0 last:pb-0"
-                                      >
-                                        <div className="flex items-start gap-3">
-                                          <input
-                                            id={`pq-${activeLesson.id}-${i}`}
-                                            type="checkbox"
-                                            checked={isAttempted}
-                                            onChange={() =>
-                                              handleTogglePracticeQuestion(
-                                                courseKey,
-                                                activeLesson.id,
-                                                qKey
-                                              )
-                                            }
-                                            aria-label={`Mark question ${i + 1} as completed`}
-                                            className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 accent-[#0F6F63]"
-                                          />
-                                          <div className="min-w-0 flex-1">
-                                            <label
-                                              htmlFor={`pq-${activeLesson.id}-${i}`}
-                                              className="block cursor-pointer text-[15px] leading-relaxed text-[#1E293B]"
-                                            >
-                                              <span className="mr-2 inline-block font-extrabold text-[#101D36]">
-                                                Q{i + 1}.
-                                              </span>
-                                              <span
-                                                className={
-                                                  isAttempted
-                                                    ? "text-[#475569]"
-                                                    : "text-[#1E293B]"
-                                                }
-                                              >
-                                                {qText}
-                                              </span>
-                                              {isAttempted && (
-                                                <span className="ml-2 inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 align-middle">
-                                                  Completed
-                                                </span>
-                                              )}
-                                            </label>
-                                            {Array.isArray(pq.options) &&
-                                              pq.options.length > 0 && (
-                                                <ol className="mt-2 list-[lower-alpha] space-y-1 pl-6 text-sm text-[#344054]">
-                                                  {pq.options.map((opt, oi) => (
-                                                    <li key={oi}>{opt}</li>
-                                                  ))}
-                                                </ol>
-                                              )}
-                                            {(pq.answer || pq.explanation) && (
-                                              <div className="wf-no-print mt-2">
-                                                <button
-                                                  type="button"
-                                                  onClick={() =>
-                                                    setRevealedAnswers((prev) => ({
-                                                      ...prev,
-                                                      [i]: !prev[i],
-                                                    }))
-                                                  }
-                                                  className="text-xs font-semibold text-[#0F6F63] hover:underline"
-                                                >
-                                                  {isShown
-                                                    ? "Hide Answer"
-                                                    : "Show Answer"}
-                                                </button>
-                                                {isShown && (
-                                                  <div className="mt-1.5 border-l-2 border-[#35D0BA] pl-3 text-sm text-[#334155]">
-                                                    {pq.answer && (
-                                                      <p className="font-semibold text-[#101D36]">
-                                                        Ans: {pq.answer}
-                                                      </p>
-                                                    )}
-                                                    {pq.explanation && (
-                                                      <p className="mt-0.5 text-xs text-[#53647D]">
-                                                        {pq.explanation}
-                                                      </p>
-                                                    )}
-                                                  </div>
-                                                )}
-                                              </div>
-                                            )}
-                                          </div>
-                                        </div>
-                                      </li>
-                                    );
-                                  })}
-                                </ol>
-                              </section>
-                            </div>
+                            <PracticeQuestionsSection
+                              lessonId={activeLesson.id}
+                              questions={activeLesson.practiceQuestions}
+                              submissions={lessonSubmissions}
+                              legacyDoneKeys={legacyDoneKeys}
+                              onSubmitQuestion={(qKey, payload) =>
+                                handleSubmitPracticeQuestion(
+                                  courseKey,
+                                  activeLesson.id,
+                                  qKey,
+                                  payload
+                                )
+                              }
+                            />
                           );
                         })()}
 
@@ -2154,6 +2149,51 @@ export function DashboardWorkspace({
               </div>
             )}
           </div>
+        )}
+
+        {/* TAB: CODE PLAYGROUND (Gated strictly to Coding & Programming enrollees) */}
+        {activeTab === "playground" && (
+          hasCodingAccess ? (
+            <CodePlayground
+              codingEnrollments={codingEnrollments}
+              initialLanguage={(() => {
+                const param = searchParams.get("lang");
+                if (param === "c" || param === "cpp" || param === "python") {
+                  return param as PlaygroundLanguage;
+                }
+                return getDefaultLanguageForEnrollments(codingEnrollments);
+              })()}
+            />
+          ) : (
+            <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center shadow-sm">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#101D36] text-[#35D0BA]">
+                <Lock className="h-7 w-7" />
+              </div>
+              <h2 className="mt-4 text-xl font-extrabold text-[#101D36]">
+                Code Editor is for Coding & Programming Courses
+              </h2>
+              <p className="mx-auto mt-2 max-w-md text-sm text-[#53647D]">
+                The interactive C, C++, and Python code editor is automatically unlocked for students enrolled in a Coding or Programming course.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => navigateToTab("catalog")}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#101D36] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#1E3154]"
+                >
+                  <ShoppingBag className="h-4 w-4 text-[#35D0BA]" />
+                  Explore Coding Courses
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateToTab("learning")}
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-[#101D36] hover:bg-slate-50"
+                >
+                  Back to My Courses
+                </button>
+              </div>
+            </div>
+          )
         )}
 
         {/* TAB 4: STUDENT PROFILE */}

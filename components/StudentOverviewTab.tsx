@@ -278,9 +278,13 @@ export function StudentOverviewTab({
               {enrolled.map((enr) => {
                 const total = enr.lessons?.length || 0;
                 const done = (enr.lessons || []).filter((l) =>
-                  completedIds.includes(String(l.id))
+                  (enr.completedLessonIds || completedIds).includes(String(l.id))
                 ).length;
-                const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+                const fallbackPct = total > 0 ? Math.round((done / total) * 100) : 0;
+                const pct =
+                  typeof enr.completionPercent === "number"
+                    ? enr.completionPercent
+                    : fallbackPct;
                 const nextLesson =
                   (enr.lessons || []).find(
                     (l) => !completedIds.includes(String(l.id))

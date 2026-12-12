@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { BookOpen, CheckSquare, GraduationCap, Headphones, Languages, MessageCircle } from "lucide-react";
+import { BookOpen, CheckSquare, Code2, GraduationCap, Headphones, Languages, MessageCircle } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { LoginForm } from "@/components/LoginForm";
@@ -160,9 +160,24 @@ export default function StudentsLandingPage() {
                   Chapter Practice Questions &amp; Progress Tracking
                 </h3>
                 <p className="mt-1 text-sm leading-relaxed text-[#53647D]">
-                  Solve dedicated practice questions at the end of every module
-                  with hints and answers, mark completed lessons, and track your
-                  course progress and validity.
+                  Attempt interactive MCQ quizzes with instant scores, write
+                  short &amp; long descriptive answers, and track your real-time
+                  course completion progress across all devices.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-4 p-6">
+              <Code2 className="mt-0.5 h-5 w-5 shrink-0 text-[#0F6F63]" />
+              <div>
+                <h3 className="text-base font-semibold text-[#101D36]">
+                  Inbuilt Code Editor &amp; Compiler (For Coding Courses)
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed text-[#53647D]">
+                  Enrolled in a programming course? Write, run, and test{" "}
+                  <strong>C</strong>, <strong>C++</strong>, and{" "}
+                  <strong>Python</strong> code directly inside your dashboard
+                  with a full VS Code-style editor and switchable terminal.
                 </p>
               </div>
             </div>

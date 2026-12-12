@@ -40,6 +40,17 @@ body {
   color: #101D36;
 }
 
+.cm-editor ::selection,
+.cm-editor .cm-content ::selection,
+.cm-editor .cm-line ::selection {
+  background-color: #264F78 !important;
+  color: #FFFFFF !important;
+}
+
+.cm-editor .cm-selectionBackground {
+  background-color: #264F78 !important;
+}
+
 /* Lesson HTML prose styling for editorial article reading experience */
 .wf-lesson-prose {
   color: #1E293B;
