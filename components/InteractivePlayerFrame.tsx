@@ -51,26 +51,59 @@ function buildInteractivePlayerSrcDoc(scriptUrl: string): string {
 <body>
   <div id="wf-loading">
     <div id="wf-spinner"></div>
-    <span>Loading interactive video...</span>
+    <span id="wf-msg">Loading interactive video...</span>
   </div>
   <script>
     (function () {
-      var s = document.createElement("script");
-      s.src = ${safeUrl};
-      s.onload = function () {
-        var el = document.getElementById("wf-loading");
-        if (el) el.remove();
-        var player = document.createElement("motioncraft-player");
-        player.setAttribute("controls", "true");
-        document.body.appendChild(player);
-      };
-      s.onerror = function () {
-        var el = document.getElementById("wf-loading");
-        if (el) {
-          el.innerHTML = '<span style="color:#f87171;">Could not load interactive video player.</span>';
-        }
-      };
-      document.body.appendChild(s);
+      var url = ${safeUrl};
+      var msgEl = document.getElementById("wf-msg");
+      function mountScript(src) {
+        var s = document.createElement("script");
+        s.src = src;
+        s.onload = function () {
+          var el = document.getElementById("wf-loading");
+          if (el) el.remove();
+          var player = document.createElement("motioncraft-player");
+          player.setAttribute("controls", "true");
+          document.body.appendChild(player);
+        };
+        s.onerror = function () {
+          var el = document.getElementById("wf-loading");
+          if (el) {
+            el.innerHTML = '<span style="color:#f87171;">Could not load interactive video player.</span>';
+          }
+        };
+        document.body.appendChild(s);
+      }
+      if (/\\.manifest\\.json(\\?|$)/i.test(url)) {
+        fetch(url).then(function (r) {
+          if (!r.ok) throw new Error("Manifest load failed");
+          return r.json();
+        }).then(function (manifest) {
+          var chunks = Array.isArray(manifest.chunks) ? manifest.chunks : [];
+          var done = 0;
+          return Promise.all(chunks.map(function (cUrl) {
+            return fetch(cUrl).then(function (r) {
+              if (!r.ok) throw new Error("Chunk load failed");
+              return r.text();
+            }).then(function (txt) {
+              done += 1;
+              if (msgEl) msgEl.textContent = "Loading interactive video (" + done + "/" + chunks.length + ")...";
+              return txt;
+            });
+          }));
+        }).then(function (parts) {
+          var blobUrl = URL.createObjectURL(new Blob(parts, { type: "application/javascript" }));
+          mountScript(blobUrl);
+        }).catch(function () {
+          var el = document.getElementById("wf-loading");
+          if (el) {
+            el.innerHTML = '<span style="color:#f87171;">Could not load interactive video player.</span>';
+          }
+        });
+      } else {
+        mountScript(url);
+      }
     })();
   </script>
 </body>
