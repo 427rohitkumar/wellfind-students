@@ -365,3 +365,40 @@ export function loadRazorpayCheckout(): Promise<
     document.body.appendChild(script);
   });
 }
+
+export interface StudentCertificate {
+  id: number;
+  certificateId: string;
+  studentName: string;
+  courseName: string;
+  issueDate: string;
+  completionDate: string;
+  verificationUrl: string;
+  status: "valid" | "revoked";
+}
+
+export interface StudentCertificates {
+  certificates: StudentCertificate[];
+  pending: Array<{ enrollmentId: number; courseName: string; completedAt: string }>;
+}
+
+export async function fetchStudentCertificates(): Promise<StudentCertificates> {
+  const res = await apiRequest<{ data: StudentCertificates }>("/api/student/certificates");
+  return res.data;
+}
+
+export async function downloadStudentCertificate(certificate: StudentCertificate): Promise<void> {
+  const res = await fetch(`${siteConfig.apiUrl}/api/student/certificates/${certificate.id}/pdf`, {
+    headers: { Authorization: `Bearer ${getStoredToken() || ""}` },
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(body?.message || "Could not download the certificate.", res.status);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `Wellfind-Certificate-${certificate.certificateId}.pdf`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}

@@ -41,6 +41,7 @@ import {
   TrendingUp,
   User,
   X,
+  Award,
 } from "lucide-react";
 import {
   clearStoredSession,
@@ -73,6 +74,7 @@ import type {
 } from "@/lib/types";
 import { StudentOverviewTab } from "./StudentOverviewTab";
 import { StudentProfileTab } from "./StudentProfileTab";
+import { StudentCertificatesTab } from "./StudentCertificatesTab";
 import { LessonHtmlBody } from "./LessonHtmlBody";
 import { InteractivePlayerFrame } from "./InteractivePlayerFrame";
 import { ModuleSearchBar } from "./ModuleSearchBar";
@@ -86,13 +88,14 @@ import {
   type PlaygroundLanguage,
 } from "@/lib/codingAccess";
 
-type DashboardTab = "dashboard" | "learning" | "playground" | "catalog" | "profile";
+type DashboardTab = "dashboard" | "learning" | "playground" | "catalog" | "certificates" | "profile";
 
 const TAB_ROUTES: Record<DashboardTab, string> = {
   dashboard: "/dashboard",
   learning: "/dashboard/courses",
   playground: "/dashboard/playground",
   catalog: "/dashboard/catalog",
+  certificates: "/dashboard/certificates",
   profile: "/dashboard/profile",
 };
 
@@ -617,6 +620,7 @@ export function DashboardWorkspace({
       ? [{ id: "playground" as const, label: "Code Editor", icon: Code2 }]
       : []),
     { id: "catalog", label: "Explore Catalog", badge: catalog.length, icon: ShoppingBag },
+    { id: "certificates", label: "Certificates", icon: Award },
     { id: "profile", label: "My Profile", icon: User },
   ];
 
@@ -2251,6 +2255,8 @@ export function DashboardWorkspace({
             </div>
           )
         )}
+
+        {activeTab === "certificates" && <StudentCertificatesTab />}
 
         {/* TAB 4: STUDENT PROFILE */}
         {activeTab === "profile" && (
