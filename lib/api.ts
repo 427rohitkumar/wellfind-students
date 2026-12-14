@@ -402,3 +402,32 @@ export async function downloadStudentCertificate(certificate: StudentCertificate
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
+
+export interface StudentHeartbeatResponse {
+  sessionId: number;
+  sessionDate: string;
+  startedAt: string;
+  lastActiveAt: string;
+  durationSeconds: number;
+}
+
+export async function sendStudentHeartbeat(params: {
+  sessionId?: number | null;
+  courseId?: number | string | null;
+  enrollmentId?: number | string | null;
+  lessonId?: string | null;
+  deltaSeconds?: number;
+}): Promise<StudentHeartbeatResponse | null> {
+  try {
+    const res = await apiRequest<{ data: StudentHeartbeatResponse }>(
+      "/api/student/activity/heartbeat",
+      {
+        method: "POST",
+        body: JSON.stringify(params),
+      }
+    );
+    return res.data;
+  } catch {
+    return null;
+  }
+}

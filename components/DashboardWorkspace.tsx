@@ -52,6 +52,7 @@ import {
   loadRazorpayCheckout,
   logoutStudent,
   saveStudentCourseProgress,
+  sendStudentHeartbeat,
   verifyCoursePayment,
 } from "@/lib/api";
 import {
@@ -508,6 +509,69 @@ export function DashboardWorkspace({
       setBuyingCourseId(null);
     }
   };
+
+  // Learning session activity heartbeat (tracks active time, daily/weekly/monthly hours, peak active time)
+  const sessionIdRef = useRef<number | null>(null);
+  const lastPingAtRef = useRef<number>(0);
+
+  const trackedEnrollment = initialCourseId
+    ? enrolled.find(
+        (e) =>
+          String(e.courseId) === String(initialCourseId) ||
+          String(e.id) === String(initialCourseId)
+      ) || null
+    : null;
+  const trackedCourseId = trackedEnrollment?.courseId ?? null;
+  const trackedEnrollmentId = trackedEnrollment?.id ?? null;
+  const trackedLessonId = (urlLessonId || selectedLessonId) ? String(urlLessonId || selectedLessonId) : null;
+
+  useEffect(() => {
+    if (!user?.id) return;
+    lastPingAtRef.current = Date.now();
+
+    const ping = async (deltaSeconds: number) => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden" && deltaSeconds === 0) {
+        return;
+      }
+      const res = await sendStudentHeartbeat({
+        sessionId: sessionIdRef.current,
+        courseId: trackedCourseId,
+        enrollmentId: trackedEnrollmentId,
+        lessonId: trackedLessonId,
+        deltaSeconds,
+      });
+      if (res?.sessionId) {
+        sessionIdRef.current = res.sessionId;
+      }
+      lastPingAtRef.current = Date.now();
+    };
+
+    void ping(0);
+
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        const elapsed = Math.min(120, Math.max(1, Math.round((Date.now() - lastPingAtRef.current) / 1000)));
+        void ping(elapsed);
+      } else {
+        lastPingAtRef.current = Date.now();
+      }
+    }, 60000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        const elapsed = Math.min(120, Math.max(0, Math.round((Date.now() - lastPingAtRef.current) / 1000)));
+        if (elapsed >= 5) void ping(elapsed);
+      } else {
+        lastPingAtRef.current = Date.now();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [user?.id, trackedEnrollmentId, trackedCourseId, trackedLessonId]);
 
   if (loading) {
     return (
